@@ -30,17 +30,18 @@ bp |> moveplot(time.var = "Year", group.var = "Region",
 ## ----echo=FALSE, eval=FALSE, warning=FALSE, message=FALSE---------------------
 # anim1 <- bp |> moveplot(time.var = "Year", group.var = "Region",
 #                         hulls = TRUE, move = TRUE)
-# anim_rendered <- animate(anim1, renderer = gifski_renderer(),
-#                          nframes = 100, fps = 10,
-#                          width = 800, height = 600, res = 150)
-# anim_save("vignettes/anim1.gif", animation = anim_rendered)
+# anim_save("vignettes/anim1.gif", animation = last_animation())
+# #anim_rendered <- animate(anim1, renderer = gifski_renderer(),
+# #                         nframes = 100, fps = 10,
+# #                         width = 800, height = 600, res = 150)
+# #anim_save("vignettes/anim1.gif", animation = anim_rendered)
 
 ## ----warning=FALSE------------------------------------------------------------
-bp |> moveplot2(time.var = "Year", group.var = "Region",
+bp1 <- bp |> moveplot2(time.var = "Year", group.var = "Region",
                 hulls = TRUE, move = FALSE)
 
 ## ----warning=FALSE------------------------------------------------------------
-bp |> moveplot2(time.var = "Year", group.var = "Region",
+bp2 <- bp |> moveplot2(time.var = "Year", group.var = "Region",
                 hulls = TRUE, move = FALSE,
                 align.time = "1950", reflect = "x")
 
@@ -102,8 +103,8 @@ results <- bp |>
             hulls = TRUE, move = FALSE, target = NULL) |>
   evaluation()
 
-## -----------------------------------------------------------------------------
-results$eval.list
+## ----echo=TRUE----------------------------------------------------------------
+results$eval.tab
 
 ## ----warning=FALSE------------------------------------------------------------
 results$fit.plot

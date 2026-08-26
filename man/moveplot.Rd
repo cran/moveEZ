@@ -11,7 +11,9 @@ moveplot(
   move = TRUE,
   hulls = TRUE,
   scale.var = 5,
-  shadow = FALSE
+  shadow = FALSE,
+  which = NULL,
+  label.vars = NULL
 )
 }
 \arguments{
@@ -28,6 +30,10 @@ moveplot(
 \item{scale.var}{scaling the vectors representing the variables}
 
 \item{shadow}{whether the animation will keep past states (only when hulls = FALSE)}
+
+\item{which}{integer index into the levels of group.var selecting which groups to display. Default (NULL) shows all groups.}
+
+\item{label.vars}{character vector of column name(s) used to label sample points, pasted together when more than one is supplied. Default (NULL) omits point labels.}
 }
 \value{
 \item{bp}{Returns the elements of the biplot object \code{bp} from \code{biplotEZ}.}
@@ -67,6 +73,12 @@ PCA() |> samples(col = c("firebrick4", "indianred3", "tomato", "sandybrown",
  "khaki1", "palegreen1", "darkseagreen2", "mediumaquamarine", "deepskyblue4", "mediumpurple4"))
 bp |> moveplot(time.var = "Year", group.var = "Region", hulls = TRUE, move = FALSE)
 
+# Extracting measures of fit of PCA
+bp <- biplot(Africa_climate, scaled = TRUE) |> PCA() |> fit.measures()
+bp <- bp |> moveplot(time.var = "Year", group.var = "Region", hulls = TRUE, move = FALSE)
+bp$quality
+bp$axis.predictivity
+
 # Convex hulls move plot
 \donttest{
 if(interactive()) {
@@ -76,4 +88,17 @@ bp |> moveplot(time.var = "Year", group.var = "Region", hulls = TRUE, move = TRU
 \donttest{
 if(interactive()) {
 bp |> moveplot(time.var = "Year", group.var = "Region", hulls = FALSE, move = TRUE, shadow = TRUE)}}
+
+# CVA biplot
+bp <- biplot(Africa_climate, scaled = TRUE) |> CVA(class = Africa_climate$Region)
+bp <- bp |> moveplot2(group.var = "Region", time.var = "Year", move = FALSE)
+
+# Extracting measures of fit of CVA
+bp <- biplot(Africa_climate, scaled = TRUE) |>
+  CVA(classes = Africa_climate$Region) |> fit.measures()
+bp <- bp |> moveplot(time.var = "Year", group.var = "Region", hulls = TRUE, move = FALSE)
+bp$quality
+bp$axis.predictivity
+bp$within.class.axis.predictivity
+bp$within.class.sample.predictivity
 }
