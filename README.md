@@ -39,9 +39,9 @@ methodological complexity:
 
 | Function | PCA computed | Variable vectors | Alignment |
 |---|---|---|---|
-| `moveplot()` | Once, on full dataset | Fixed | Not required |
-| `moveplot2()` | Per time slice | Dynamic | Manual (`align.time`, `reflect`) |
-| `moveplot3()` | Per time slice | Dynamic | Automated (GPA) |
+| `movefixed()` | Once, on full dataset | Fixed | Not required |
+| `movedynamic()` | Per time slice | Dynamic | Sign alignment (automatic, manual override) |
+| `movegpa()` | Per time slice | Dynamic | Automated (GPA) |
 
 All three functions support animated output (`move = TRUE`) and static
 faceted output (`move = FALSE`).
@@ -60,11 +60,11 @@ bp <- biplot(Africa_climate, scaled = TRUE) |>
   plot()
 
 # Static faceted display
-bp |> moveplot(time.var = "Year", group.var = "Region",
+bp |> movefixed(time.var = "Year", group.var = "Region",
                hulls = TRUE, move = FALSE)
 
 # Animated display
-bp |> moveplot(time.var = "Year", group.var = "Region",
+bp |> movefixed(time.var = "Year", group.var = "Region",
                hulls = TRUE, move = TRUE)
 ```
 

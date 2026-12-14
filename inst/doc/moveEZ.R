@@ -24,11 +24,11 @@ bp <- biplot(Africa_climate, scaled = TRUE) |>
   plot()
 
 ## ----warning=FALSE------------------------------------------------------------
-bp |> moveplot(time.var = "Year", group.var = "Region",
+bp |> movefixed(time.var = "Year", group.var = "Region",
                hulls = TRUE, move = FALSE)
 
 ## ----echo=FALSE, eval=FALSE, warning=FALSE, message=FALSE---------------------
-# anim1 <- bp |> moveplot(time.var = "Year", group.var = "Region",
+# anim1 <- bp |> movefixed(time.var = "Year", group.var = "Region",
 #                         hulls = TRUE, move = TRUE)
 # anim_save("vignettes/anim1.gif", animation = last_animation())
 # #anim_rendered <- animate(anim1, renderer = gifski_renderer(),
@@ -36,30 +36,44 @@ bp |> moveplot(time.var = "Year", group.var = "Region",
 # #                         width = 800, height = 600, res = 150)
 # #anim_save("vignettes/anim1.gif", animation = anim_rendered)
 
+## ----message=FALSE, warning=FALSE---------------------------------------------
+fixed <- bp |>
+  movefixed(time.var = "Year", group.var = "Region",
+           hulls = TRUE, move = FALSE) |>
+  evaluation()
+
+## ----fig.height = 4, fig.width = 6--------------------------------------------
+fixed$var.plot
+fixed$angle.plot
+fixed$loadings.plot
+
 ## ----warning=FALSE------------------------------------------------------------
-bp1 <- bp |> moveplot2(time.var = "Year", group.var = "Region",
+bp1 <- bp |> movedynamic(time.var = "Year", group.var = "Region",
+                hulls = TRUE, move = FALSE, auto.align = FALSE)
+
+## ----warning=FALSE------------------------------------------------------------
+bp2 <- bp |> movedynamic(time.var = "Year", group.var = "Region",
                 hulls = TRUE, move = FALSE)
 
-## ----warning=FALSE------------------------------------------------------------
-bp2 <- bp |> moveplot2(time.var = "Year", group.var = "Region",
-                hulls = TRUE, move = FALSE,
-                align.time = "1950", reflect = "x")
+## ----eval=FALSE---------------------------------------------------------------
+# bp |> movedynamic(time.var = "Year", group.var = "Region",
+#                 hulls = TRUE, move = FALSE, auto.align = FALSE,
+#                 align.time = "1950", reflect = "x")
 
 ## ----echo=FALSE, eval=FALSE, warning=FALSE, message=FALSE---------------------
-# anim2 <- bp |> moveplot2(time.var = "Year", group.var = "Region",
-#                          hulls = TRUE, move = TRUE,
-#                          align.time = "1950", reflect = "x")
+# anim2 <- bp |> movedynamic(time.var = "Year", group.var = "Region",
+#                          hulls = TRUE, move = TRUE)
 # anim_rendered <- animate(anim2, renderer = gifski_renderer(),
 #                          nframes = 100, fps = 10,
 #                          width = 800, height = 600, res = 150)
 # anim_save("vignettes/anim2.gif", animation = anim_rendered)
 
 ## ----warning=FALSE------------------------------------------------------------
-bp |> moveplot3(time.var = "Year", group.var = "Region",
+bp |> movegpa(time.var = "Year", group.var = "Region",
                 hulls = TRUE, move = FALSE, target = NULL)
 
 ## ----echo=FALSE, eval=FALSE, warning=FALSE, message=FALSE---------------------
-# anim3 <- bp |> moveplot3(time.var = "Year", group.var = "Region",
+# anim3 <- bp |> movegpa(time.var = "Year", group.var = "Region",
 #                          hulls = TRUE, move = TRUE, target = NULL)
 # anim_rendered <- animate(anim3, renderer = gifski_renderer(),
 #                          nframes = 100, fps = 10,
@@ -70,8 +84,9 @@ bp |> moveplot3(time.var = "Year", group.var = "Region",
 data("Africa_climate_target")
 tibble::tibble(Africa_climate_target)
 
+
 ## ----warning=FALSE------------------------------------------------------------
-bp |> moveplot3(time.var = "Year", group.var = "Region",
+bp |> movegpa(time.var = "Year", group.var = "Region",
                 hulls = TRUE, move = FALSE,
                 target = Africa_climate_target)
 
@@ -79,17 +94,16 @@ bp |> moveplot3(time.var = "Year", group.var = "Region",
 viz_1989 <- Africa_climate_target |>
   dplyr::mutate(
     Target = as.factor(rep("1989", nrow(Africa_climate_target))),
-    Region = as.factor(Region)
   )
 
 bp_1989 <- biplot(viz_1989, scaled = TRUE) |>
   PCA(group.aes = viz_1989$Region)
 
-bp_1989 |> moveplot(time.var = "Target", group.var = "Region",
+bp_1989 |> movefixed(time.var = "Target", group.var = "Region",
                     hulls = TRUE, move = FALSE)
 
 ## ----echo=FALSE, eval=FALSE, warning=FALSE, message=FALSE---------------------
-# anim4 <- bp |> moveplot3(time.var = "Year", group.var = "Region",
+# anim4 <- bp |> movegpa(time.var = "Year", group.var = "Region",
 #                          hulls = TRUE, move = TRUE,
 #                          target = Africa_climate_target)
 # anim_rendered <- animate(anim4, renderer = gifski_renderer(),
@@ -99,7 +113,7 @@ bp_1989 |> moveplot(time.var = "Target", group.var = "Region",
 
 ## ----message=FALSE------------------------------------------------------------
 results <- bp |>
-  moveplot3(time.var = "Year", group.var = "Region",
+  movegpa(time.var = "Year", group.var = "Region",
             hulls = TRUE, move = FALSE, target = NULL) |>
   evaluation()
 
@@ -112,8 +126,15 @@ results$fit.plot
 ## ----warning=FALSE------------------------------------------------------------
 results$bias.plot
 
+## ----warning=FALSE, message=FALSE, results="hide"-----------------------------
+wb <- bp |>
+  movegpa(time.var = "Year", group.var = "Region",
+          hulls = TRUE, move = FALSE, target = NULL) |>
+  webplot(item.var = "Month", which.item = "July",
+          which.group = c("MED", "SAH", "WAF", "WSAF"), hulls = TRUE)
+
 ## ----warning=FALSE------------------------------------------------------------
-bp |> moveplot(time.var = "Region", group.var = "Region",
+bp |> movefixed(time.var = "Region", group.var = "Region",
                hulls = FALSE, move = FALSE)
 
 ## ----warning=FALSE, message=FALSE---------------------------------------------
@@ -123,7 +144,7 @@ bp_custom <- biplotEZ::biplot(Africa_climate, scaled = TRUE,
   biplotEZ::samples(col = RColorBrewer::brewer.pal(10, "Paired")) |>
   biplotEZ::axes(label.cex = 1.2)
 
-bp_custom |> moveplot(time.var = "Year", group.var = "Region",
+bp_custom |> movefixed(time.var = "Year", group.var = "Region",
                       hulls = TRUE, move = FALSE)
 
 ## ----warning=FALSE------------------------------------------------------------
@@ -132,6 +153,6 @@ bp_pch <- biplotEZ::biplot(Africa_climate, scaled = TRUE,
   biplotEZ::PCA() |>
   biplotEZ::samples(pch = c(22, 21, 24, 23), opacity = 0.4)
 
-bp_pch |> moveplot(time.var = "Year", group.var = "Region",
+bp_pch |> movefixed(time.var = "Year", group.var = "Region",
                    hulls = FALSE, move = FALSE)
 

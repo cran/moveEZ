@@ -1,6 +1,6 @@
 Package: moveEZ
 Title: Animated Biplots
-Version: 1.3.0
+Version: 1.3.1
 Authors@R: 
     c(person("Raeesa", "Ganey", , "raeesa.ganey@wits.ac.za", role = c("aut", "cre","cph"),
            comment = c(ORCID = "0009-0008-6973-0999")),
@@ -11,18 +11,19 @@ License: MIT + file LICENSE
 Encoding: UTF-8
 VignetteBuilder: knitr
 Depends: R (>= 4.1.0)
-Imports: dplyr, biplotEZ, gganimate, ggplot2, GPAbin
-Suggests: testthat, rmarkdown, knitr, tibble, scales, RColorBrewer,
-        purrr
+Imports: dplyr, biplotEZ, gganimate, ggplot2, GPAbin, knitr, purrr,
+        scales, tidyr
+Suggests: testthat (>= 3.0.0), rmarkdown, tibble, RColorBrewer
 Config/Needs/website: rmarkdown
+Config/testthat/edition: 3
 URL: https://muvisu.github.io/moveEZ/
-Config/roxygen2/version: 8.0.0
+Config/roxygen2/version: 8.1.0
 NeedsCompilation: no
-Packaged: 2026-08-26 15:15:06 UTC; raeesaganey
+Packaged: 2026-12-14 09:11:54 UTC; raeesaganey
 Author: Raeesa Ganey [aut, cre, cph] (ORCID:
     <https://orcid.org/0009-0008-6973-0999>),
   Johané Nienkemper-Swanepoel [aut, cph] (ORCID:
     <https://orcid.org/0000-0001-6086-8272>)
 Maintainer: Raeesa Ganey <raeesa.ganey@wits.ac.za>
 Repository: CRAN
-Date/Publication: 2026-08-26 21:20:02 UTC
+Date/Publication: 2026-12-14 09:30:02 UTC

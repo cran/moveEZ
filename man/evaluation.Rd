@@ -2,31 +2,55 @@
 % Please edit documentation in R/evaluation_func.R
 \name{evaluation}
 \alias{evaluation}
-\title{Measures of comparison for move plot 3}
+\title{Evaluation measures}
 \usage{
-evaluation(bp, centring = TRUE)
+evaluation(bp)
 }
 \arguments{
 \item{bp}{biplot object from \code{moveEZ}}
-
-\item{centring}{logical argument to apply centring or not (default is \code{TRUE})}
 }
 \value{
-\item{eval.tab}{Returns a table of the measures of comparison for each level of the time variable compared to the target.}
+\item{structure}{For \code{movefixed}, five tables (quality, principal angle, loadings on the first dimension,
+axis predictivity and adequacy) for each level of the time variable. All five are shown when it is printed.}
+\item{var.plot}{For \code{movefixed}, a line plot of the quality of the two dimensional biplot of each time slice
+(the proportion of variance explained by its first two dimensions) over time.}
+\item{angle.plot}{For \code{movefixed}, a line plot of the principal angle with the biplot of all the data over time.}
+\item{loadings.plot}{For \code{movefixed}, a line plot of the loadings of the variables on the first dimension over time.}
+\item{eval.tab}{Returns a \code{knitr_kable} table of the measures of comparison for each level of the time variable compared to the target.}
+\item{eval.mat}{Returns a tibble of the measures of comparison for each level of the time variable compared to the target.}
 \item{fit.plot}{Returns a line plot with the fit measures that are bounded between zero and one: PS and CC. A small PS value and large CC value indicate good fit.}
-\item{bias.plot}{Returns a line plot with bias measures that are unbounded: AMB, MB and RMSB. Small values indicate low bias.}
+\item{bias.plot}{Returns a line plot with bias measures that are unbounded: AMB, MB and RMSB, computed after each configuration is aligned to the target. Small values indicate low bias.}
 }
 \description{
+For \code{movefixed}, the function evaluates whether the fixed frame of \code{movefixed()}, where the variable
+vectors are computed once on all the data, is adequate, or whether a biplot should be constructed for each time
+slice with \code{movedynamic()} or \code{movegpa()}. A PCA (or CVA) biplot is fitted to each level of the time
+variable and compared with the biplot of all the data, see Details.
+}
+\details{
 This function calculates measures of comparison after generalised orthogonal Procrustes Analysis
-is performed in \code{moveplot3}. Orthogonal Procrustes Analysis is used to compare a target to a testee configuration.
+is performed in \code{movegpa}. Orthogonal Procrustes Analysis is used to compare a target to a testee configuration.
 The following measures are calculate: Procrustes Statistic (PS), Congruence Coefficient (CC), Absolute Mean Bias (AMB),
-Mean Bias (MB) and Root Mean Squared Bias (RMSB).
+Mean Bias (MB) and Root Mean Squared Bias (RMSB). The bias measures are computed after each configuration is
+aligned to the target (rotation, reflection and scaling), so that they do not depend on the orientation of the
+configuration.
+
+For \code{movefixed}, the following are computed for each level of the time variable, in the order of its levels:
+\itemize{
+\item the quality of the biplot of that time slice: the proportion of variance explained by its first two
+dimensions,
+\item the largest principal angle (in degrees) between the two dimensional subspace of the biplot of that time
+slice and that of the biplot of all the data. Zero means that the time slice spans the same plane,
+\item the loadings of the variables on the first dimension. The sign of each eigenvector is arbitrary, so the
+dimensions of each time slice are reflected to point in the same direction as those of the biplot of all the
+data (as \code{auto.align} in \code{movedynamic()}) before the loadings are compared.
+}
 }
 \examples{
 data(Africa_climate)
 data(Africa_climate_target)
 bp <- biplotEZ::biplot(Africa_climate, scaled = TRUE) |> biplotEZ::PCA()
-results <- bp |> moveplot3(time.var = "Year", group.var = "Region", hulls = TRUE,
+results <- bp |> movegpa(time.var = "Year", group.var = "Region", hulls = TRUE,
 move = FALSE, target = NULL) |> evaluation()
 results$eval.tab
 results$fit.plot
@@ -35,10 +59,18 @@ results$bias.plot
 data(Africa_climate)
 data(Africa_climate_target)
 bp <- biplotEZ::biplot(Africa_climate, scaled = TRUE) |> biplotEZ::PCA()
-results <- bp |> moveplot3(time.var = "Year", group.var = "Region", hulls = TRUE,
+results <- bp |> movegpa(time.var = "Year", group.var = "Region", hulls = TRUE,
 move = FALSE, target = Africa_climate_target) |> evaluation()
 results$eval.tab
 results$fit.plot
 results$bias.plot
+
+# Should a biplot be constructed for each time slice?
+bp <- biplotEZ::biplot(Africa_climate, scaled = TRUE) |> biplotEZ::PCA()
+results <- bp |> movefixed(time.var = "Year", group.var = "Region", hulls = TRUE,
+move = FALSE) |> evaluation()
+results$var.plot
+results$angle.plot
+results$loadings.plot
 
 }

@@ -40,11 +40,12 @@ a continuous animation.
 The package provides three animation functions of increasing methodological
 complexity:
 
-- `moveplot()`: animates sample positions against fixed variable vectors,
+- `movefixed()`: animates sample positions against fixed variable vectors,
   computed once on the full dataset.
-- `moveplot2()`: animates both sample positions and variable vectors,
-  computed separately per time slice, with optional manual alignment.
-- `moveplot3()`: extends `moveplot2()` with automated alignment via
+- `movedynamic()`: animates both sample positions and variable vectors,
+  computed separately per time slice, with the axis directions of each time
+  slice aligned automatically to those of the full dataset.
+- `movegpa()`: extends `movedynamic()` with full alignment via
   Generalised Procrustes Analysis (GPA) [@Proc].
 
 All three functions support both animated output (`move = TRUE`) and static
@@ -80,7 +81,7 @@ tibble::tibble(Africa_climate)
 ```
 
 All examples in this vignette use a PCA biplot constructed on the full
-`Africa_climate` dataset as the base object, passed to each `moveplot`
+`Africa_climate` dataset as the base object, passed to each `movefixed`
 function via the pipe operator:
 
 ```{r, message=FALSE}
@@ -90,9 +91,9 @@ bp <- biplot(Africa_climate, scaled = TRUE) |>
   plot()
 ```
 
-# Fixed Variable Frame: `moveplot()`
+# Fixed Variable Frame: `movefixed()`
 
-`moveplot()` computes a single PCA decomposition on the full dataset. The
+`movefixed()` computes a single PCA decomposition on the full dataset. The
 variable vectors remain fixed throughout the animation, providing a stable
 reference frame. Only the sample positions, sliced according to the levels
 of the time variable, are animated sequentially. This approach is most
@@ -107,9 +108,10 @@ The key arguments are:
 - `group.var`: the name of the grouping variable, used for colour-coding
   (e.g. `"Region"`).
 - `hulls`: logical; when `TRUE` convex hulls summarise group spread at each
-  time level; when `FALSE` individual sample points are displayed. Hulls
-  require at least three observations per group per time level — if fewer
-  exist, points are plotted automatically.
+  time level; when `FALSE` individual sample points are displayed. In all
+  three functions a hull requires at least three non-collinear observations
+  per group per time level — groups with fewer are plotted as points
+  automatically.
 - `move`: logical; `TRUE` produces an animation, `FALSE` produces a static
   faceted display.
 - `shadow`: logical; available only when `hulls = FALSE`. When `TRUE`, faded
@@ -121,16 +123,16 @@ The key arguments are:
 ## Static faceted display
 
 ```{r, warning=FALSE}
-bp |> moveplot(time.var = "Year", group.var = "Region",
+bp |> movefixed(time.var = "Year", group.var = "Region",
                hulls = TRUE, move = FALSE)
 ```
 
 ## Animated display
 
-![](anim1.gif)
+  ![](anim1.gif)
 
 ```{r, echo=FALSE, eval=FALSE, warning=FALSE, message=FALSE}
-anim1 <- bp |> moveplot(time.var = "Year", group.var = "Region",
+anim1 <- bp |> movefixed(time.var = "Year", group.var = "Region",
                         hulls = TRUE, move = TRUE)
 anim_save("vignettes/anim1.gif", animation = last_animation())
 #anim_rendered <- animate(anim1, renderer = gifski_renderer(),
@@ -144,9 +146,47 @@ to the fixed variable vectors across decades. Regions that move in the
 direction of a variable vector are increasing on that variable over time;
 regions moving against the vector are decreasing.
 
-# Dynamic Frame: `moveplot2()`
+## Is a fixed frame adequate?
 
-`moveplot2()` computes a separate PCA decomposition for each time slice,
+`movefixed()` assumes that the variance–covariance structure of the data is
+stable over time, so that the variable vectors of the biplot of all the data
+represent every time slice. Applying `evaluation()` to the output of
+`movefixed()` checks this assumption. A biplot is fitted to each time slice and
+compared with the biplot of all the data through three quantities:
+
+- the proportion of variance explained by the first dimension,
+- the largest principal angle between the two-dimensional subspace of the
+  time slice and that of the biplot of all the data (0 degrees means the time
+  slice spans the same plane),
+- the loadings of the variables on the first dimension. Since eigenvectors
+  are determined only up to sign, the dimensions of each time slice are first
+  reflected to point in the same direction as those of the biplot of all the
+  data.
+
+```{r, message=FALSE, warning=FALSE}
+fixed <- bp |>
+  movefixed(time.var = "Year", group.var = "Region",
+           hulls = TRUE, move = FALSE) |>
+  evaluation()
+```
+
+```{r, fig.height = 4, fig.width = 6}
+fixed$var.plot
+fixed$angle.plot
+fixed$loadings.plot
+```
+
+The per-slice values are available in `fixed$structure`.
+
+For `Africa_climate`, the proportion of variance explained by the first
+dimension decreases significantly over the decades. The plots can be inspected: the angle with the
+biplot of all the data reaches more than 45 degrees in 1950, and the loading of
+SPI6 changes sign over time without a monotone trend. Together these indicate
+that the variable vectors should be allowed to change over time.
+
+# Dynamic Frame: `movedynamic()`
+
+`movedynamic()` computes a separate PCA decomposition for each time slice,
 allowing both sample positions and variable vectors to evolve across levels.
 This provides a more faithful depiction of time-varying variance–covariance
 structures but introduces a practical complication: eigenvectors are
@@ -154,49 +194,74 @@ determined only up to a sign change, meaning that consecutive time slices
 may produce biplots that are reflections of one another. This sign
 indeterminacy is mathematically inconsequential but visually disruptive.
 
-Two additional arguments address this:
-
-- `align.time`: a vector of time levels at which alignment should be applied.
-- `reflect`: specifies the axis of reflection — `"x"`, `"y"`, or `"xy"` —
-  with each entry corresponding to a level in `align.time`. Both arguments
-  accept vectors when alignment is needed at multiple time levels.
+By default (`auto.align = TRUE`), `movedynamic()` resolves this automatically.
+Each of the two dimensions of a time slice is compared with the corresponding
+dimension of the biplot of the full dataset, `bp`, and reflected whenever the
+two point in opposite directions (their inner product is negative). Reflections
+leave the fit measures unchanged.
 
 ## Static faceted display (unaligned)
 
+To see the problem, switch the automatic alignment off:
+
 ```{r, warning=FALSE}
-bp1 <- bp |> moveplot2(time.var = "Year", group.var = "Region",
-                hulls = TRUE, move = FALSE)
+bp1 <- bp |> movedynamic(time.var = "Year", group.var = "Region",
+                hulls = TRUE, move = FALSE, auto.align = FALSE)
 ```
 
 Note the discontinuity between 1950 and 1960 - the variable vectors and
-sample configuration are reflected about the x-axis. This is a sign
-indeterminacy artifact, not a genuine structural change.
+sample configuration are flipped horizontally, i.e. the direction of the
+x-axis is reversed. This is a sign indeterminacy artifact, not a genuine structural change.
 
 ## Static faceted display (aligned)
 
 ```{r, warning=FALSE}
-bp2 <- bp |> moveplot2(time.var = "Year", group.var = "Region",
-                hulls = TRUE, move = FALSE,
+bp2 <- bp |> movedynamic(time.var = "Year", group.var = "Region",
+                hulls = TRUE, move = FALSE)
+```
+
+The x-axis at 1950 is reversed automatically, restoring visual continuity
+across the sequence of biplots.
+
+## Manual alignment
+
+The automatic alignment only decides the sign of each dimension. It can fall
+short when a dimension of a time slice is nearly orthogonal to that of the
+full dataset, so that the sign is decided by a small inner product, or when a
+different reference is preferred. Two further arguments override it:
+
+- `align.time`: a vector of time levels at which a reflection should be applied.
+- `reflect`: specifies the axis whose direction is reversed — `"x"`
+  (horizontal flip), `"y"` (vertical flip), or `"xy"` (both) — as in
+  `biplotEZ::reflect()`, with each entry corresponding to a level in
+  `align.time`. Both arguments accept vectors when reflections are needed at
+  multiple time levels.
+
+These reflections are applied after the automatic alignment. With
+`auto.align = FALSE` the same result as above is obtained manually:
+
+```{r, eval=FALSE}
+bp |> movedynamic(time.var = "Year", group.var = "Region",
+                hulls = TRUE, move = FALSE, auto.align = FALSE,
                 align.time = "1950", reflect = "x")
 ```
 
-Applying a reflection about the x-axis at 1950 restores visual continuity
-across the sequence of biplots.
+Neither the automatic nor the manual alignment can correct time slices whose
+dimensions swap order or rotate; `movegpa()` addresses this.
 
 
 ```{r, echo=FALSE, eval=FALSE, warning=FALSE, message=FALSE}
-anim2 <- bp |> moveplot2(time.var = "Year", group.var = "Region",
-                         hulls = TRUE, move = TRUE,
-                         align.time = "1950", reflect = "x")
+anim2 <- bp |> movedynamic(time.var = "Year", group.var = "Region",
+                         hulls = TRUE, move = TRUE)
 anim_rendered <- animate(anim2, renderer = gifski_renderer(),
                          nframes = 100, fps = 10,
                          width = 800, height = 600, res = 150)
 anim_save("vignettes/anim2.gif", animation = anim_rendered)
 ```
 
-# Automated Alignment: `moveplot3()`
+# Automated Alignment: `movegpa()`
 
-`moveplot3()` automates the alignment of sequential biplots using GPA
+`movegpa()` automates the alignment of sequential biplots using GPA
 [@Proc], implemented via the `GPAbin` package [@GPAbinart]. GPA iteratively
 applies admissible transformations: translation, reflection, rotation, and
 scaling, to minimise the sum of squared distances between each time slice
@@ -219,7 +284,7 @@ as an external reference.
 ### Static faceted display
 
 ```{r, warning=FALSE}
-bp |> moveplot3(time.var = "Year", group.var = "Region",
+bp |> movegpa(time.var = "Year", group.var = "Region",
                 hulls = TRUE, move = FALSE, target = NULL)
 ```
 
@@ -229,7 +294,7 @@ intervention.
 
 
 ```{r, echo=FALSE, eval=FALSE, warning=FALSE, message=FALSE}
-anim3 <- bp |> moveplot3(time.var = "Year", group.var = "Region",
+anim3 <- bp |> movegpa(time.var = "Year", group.var = "Region",
                          hulls = TRUE, move = TRUE, target = NULL)
 anim_rendered <- animate(anim3, renderer = gifski_renderer(),
                          nframes = 100, fps = 10,
@@ -242,12 +307,13 @@ anim_save("vignettes/anim3.gif", animation = anim_rendered)
 ```{r}
 data("Africa_climate_target")
 tibble::tibble(Africa_climate_target)
+
 ```
 
 ### Static faceted display
 
 ```{r, warning=FALSE}
-bp |> moveplot3(time.var = "Year", group.var = "Region",
+bp |> movegpa(time.var = "Year", group.var = "Region",
                 hulls = TRUE, move = FALSE,
                 target = Africa_climate_target)
 ```
@@ -256,25 +322,24 @@ Each time slice is aligned to the 1989 reference configuration, exposing
 the structural differences between 1989 and each decade from 1950 to 2020.
 Note that the target biplot itself is not shown in this display, it serves
 only as the alignment reference. To visualise the target configuration
-separately, pass it to `moveplot()` directly:
+separately, pass it to `movefixed()` directly:
 
 ```{r, warning=FALSE}
 viz_1989 <- Africa_climate_target |>
   dplyr::mutate(
     Target = as.factor(rep("1989", nrow(Africa_climate_target))),
-    Region = as.factor(Region)
   )
 
 bp_1989 <- biplot(viz_1989, scaled = TRUE) |>
   PCA(group.aes = viz_1989$Region)
 
-bp_1989 |> moveplot(time.var = "Target", group.var = "Region",
+bp_1989 |> movefixed(time.var = "Target", group.var = "Region",
                     hulls = TRUE, move = FALSE)
 ```
 
 
 ```{r, echo=FALSE, eval=FALSE, warning=FALSE, message=FALSE}
-anim4 <- bp |> moveplot3(time.var = "Year", group.var = "Region",
+anim4 <- bp |> movegpa(time.var = "Year", group.var = "Region",
                          hulls = TRUE, move = TRUE,
                          target = Africa_climate_target)
 anim_rendered <- animate(anim4, renderer = gifski_renderer(),
@@ -285,9 +350,13 @@ anim_save("vignettes/anim4.gif", animation = anim_rendered)
 
 # Evaluation
 
+Whether a biplot should be constructed for each time slice at all is
+evaluated by applying `evaluation()` to `movefixed()`, see
+[Is a fixed frame adequate?](#is-a-fixed-frame-adequate).
+
 The `evaluation()` function quantifies the magnitude of structural change
 between each time slice and the target configuration specified in
-`moveplot3()`. It provides five measures based on orthogonal Procrustes
+`movegpa()`. It provides five measures based on orthogonal Procrustes
 analysis, in two categories:
 
 **Fit measures** (values closer to their optimal indicate better similarity):
@@ -304,7 +373,7 @@ analysis, in two categories:
 
 ```{r, message=FALSE}
 results <- bp |>
-  moveplot3(time.var = "Year", group.var = "Region",
+  movegpa(time.var = "Year", group.var = "Region",
             hulls = TRUE, move = FALSE, target = NULL) |>
   evaluation()
 ```
@@ -331,10 +400,30 @@ that warrants closer investigation.
 results$bias.plot
 ```
 
-The initial bias at 1950 is high but decreases and stabilises from 1960,
-with an increase in AMB and RMSB at 2000 consistent with the fit measures.
-The MB remains close to zero throughout, confirming no systematic directional
-bias in the alignment.
+The bias measures are computed after each configuration is aligned to the
+target. The bias is highest in 2000 and second highest in 1950, consistent
+with the fit measures. The MB remains close to zero throughout.
+
+# Static Summary: `webplot()`
+
+`webplot()` summarises the output of `movegpa()` in a single static plot. Each
+item is drawn at its position in the target configuration, the centre of its
+web, with one arm to its aligned position at each level of the time variable.
+Short arms indicate a stable item; long arms indicate change. Here the display
+is restricted to July in four regions, using `item.var` to identify the months
+within a region:
+
+```{r, warning=FALSE, message=FALSE, results="hide"}
+wb <- bp |>
+  movegpa(time.var = "Year", group.var = "Region",
+          hulls = TRUE, move = FALSE, target = NULL) |>
+  webplot(item.var = "Month", which.item = "July",
+          which.group = c("MED", "SAH", "WAF", "WSAF"), hulls = TRUE)
+```
+
+Of the four regions, July in WSAF is the most stable across the decades and
+July in WAF the least. The sums of squared arm lengths per time level and per
+item are available in `wb$web.ss.time` and `wb$web.ss.item`.
 
 # Additional Examples
 
@@ -347,7 +436,7 @@ distinguish in the standard faceted display, where all groups appear together
 in each panel.
 
 ```{r, warning=FALSE}
-bp |> moveplot(time.var = "Region", group.var = "Region",
+bp |> movefixed(time.var = "Region", group.var = "Region",
                hulls = FALSE, move = FALSE)
 ```
 
@@ -356,7 +445,7 @@ bp |> moveplot(time.var = "Region", group.var = "Region",
 `moveEZ` inherits its core biplot construction from `biplotEZ`, and aesthetic
 customisation, such as point colours, plotting characters, and axis label
 sizes — should be specified in the `biplotEZ` biplot object before passing it
-to any `moveplot` function. If no aesthetic changes are made to
+to any `movefixed` function. If no aesthetic changes are made to
 `biplotEZ::samples()` or `biplotEZ::axes()`, the default `moveEZ` aesthetics
 are applied automatically.
 
@@ -376,7 +465,7 @@ bp_custom <- biplotEZ::biplot(Africa_climate, scaled = TRUE,
   biplotEZ::samples(col = RColorBrewer::brewer.pal(10, "Paired")) |>
   biplotEZ::axes(label.cex = 1.2)
 
-bp_custom |> moveplot(time.var = "Year", group.var = "Region",
+bp_custom |> movefixed(time.var = "Year", group.var = "Region",
                       hulls = TRUE, move = FALSE)
 ```
 
@@ -388,7 +477,7 @@ bp_pch <- biplotEZ::biplot(Africa_climate, scaled = TRUE,
   biplotEZ::PCA() |>
   biplotEZ::samples(pch = c(22, 21, 24, 23), opacity = 0.4)
 
-bp_pch |> moveplot(time.var = "Year", group.var = "Region",
+bp_pch |> movefixed(time.var = "Year", group.var = "Region",
                    hulls = FALSE, move = FALSE)
 ```
 

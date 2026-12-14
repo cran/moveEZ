@@ -22,24 +22,41 @@ biplotEZ::fit.measures
 #' @export
 biplotEZ::CVA
 
-#' Move plot
+#' movefixed
 #'
-#' @description Create animated biplot on samples in a biplot
+#' @description Create animated biplots of the samples, with a fixed frame used to visualise the variables.
 #'
 #' @param bp biplot object from biplotEZ
-#' @param time.var time variable
-#' @param group.var group variable
+#' @param time.var name of the time variable, given as a character string. Must be a factor column of the data
+#'   supplied to \code{biplot()}; the order of its levels gives the order of the time slices and levels
+#'   without observations are dropped. A numeric (e.g. integer year) or character column stops with an
+#'   error, see Details.
+#' @param group.var name of the group variable, given as a character string. Must be a factor column of the
+#'   data supplied to \code{biplot()}.
 #' @param move whether to animate (TRUE) or facet (FALSE) samples, according to time.var
-#' @param hulls whether to display sample points or convex hulls
+#' @param hulls whether to display sample points or convex hulls. A hull requires at least three
+#'   non-collinear observations per group per level of \code{time.var}; groups with fewer are
+#'   displayed as points instead.
 #' @param scale.var scaling the vectors representing the variables
 #' @param shadow whether the animation will keep past states (only when hulls = FALSE)
 #' @param which integer index into the levels of group.var selecting which groups to display. Default (NULL) shows all groups.
 #' @param label.vars character vector of column name(s) used to label sample points, pasted together when more than one is supplied. Default (NULL) omits point labels.
 #'
+#' @details
+#' \code{time.var} and \code{group.var} must both be factors. \code{biplot()} treats every numeric
+#' column as a variable of the biplot, so a time variable stored as a number (e.g. an integer year)
+#' has to be converted with \code{factor()} before \code{biplot()} is called, not afterwards.
+#'
+#' Missing values are handled by \code{biplot()}, which removes every row containing an \code{NA}
+#' in any column (including \code{time.var} and \code{group.var}) with a warning. The plot is
+#' constructed from the remaining rows.
+#'
 #' @returns
 #' \item{bp}{Returns the elements of the biplot object \code{bp} from \code{biplotEZ}.}
 #' \item{plot}{An animated or a facet of biplots based on the dynamic frame.}
+#' \item{time.var, group.var}{The names of the time and group variables, used by \code{\link{evaluation}()}.}
 #'
+#' @aliases moveplot
 #' @export
 #'
 #' @examples
@@ -47,51 +64,59 @@ biplotEZ::CVA
 #' bp <- biplot(Africa_climate, scaled = TRUE) |> PCA()
 #'
 #' # Convex hulls facet plot
-#' bp |> moveplot(time.var = "Year", group.var = "Region", hulls = TRUE, move = FALSE)
+#' bp |> movefixed(time.var = "Year", group.var = "Region", hulls = TRUE, move = FALSE)
 #'
 #' # Samples facet plot
-#' bp |> moveplot(time.var = "Year", group.var = "Region", hulls = FALSE, move = FALSE)
+#' bp |> movefixed(time.var = "Year", group.var = "Region", hulls = FALSE, move = FALSE)
 #'
 #' # Specifying colours with colour palette in biplotEZ
+#' \donttest{
+#' if(interactive()) {
 #' bp <- biplot(Africa_climate, scaled = TRUE, group.aes = Africa_climate$Region) |>
 #' PCA() |> samples(col = RColorBrewer::brewer.pal(10, "Paired"))
-#' bp |> moveplot(time.var = "Year", group.var = "Region", hulls = TRUE, move = FALSE)
+#' bp |> movefixed(time.var = "Year", group.var = "Region", hulls = TRUE, move = FALSE)}}
 #'
 #' # Specifying plotting characters for grouping variable in biplotEZ
+#' \donttest{
+#' if(interactive()) {
 #' bp <- biplot(Africa_climate, scaled = TRUE, group.aes = Africa_climate$Region) |>
 #' PCA() |> samples(pch = c(19, 21, 3))
-#' bp |> moveplot(time.var = "Year", group.var = "Region", hulls = FALSE, move = FALSE)
+#' bp |> movefixed(time.var = "Year", group.var = "Region", hulls = FALSE, move = FALSE)}}
 #'
 #' # Specifying opacity of plotting characters and size of variable lables
+#' \donttest{
+#' if(interactive()) {
 #' bp <- biplot(Africa_climate, scaled = TRUE, group.aes = Africa_climate$Region) |>
 #' PCA() |> samples(opacity = 0.4) |> axes(label.cex = 1.2)
-#' bp |> moveplot(time.var = "Year", group.var = "Region", hulls = FALSE, move = FALSE)
+#' bp |> movefixed(time.var = "Year", group.var = "Region", hulls = FALSE, move = FALSE)}}
 #'
 #' # Specifying colours manually in biplotEZ
+#' \donttest{
+#' if(interactive()) {
 #' bp <- biplot(Africa_climate, scaled = TRUE, group.aes = Africa_climate$Region) |>
 #' PCA() |> samples(col = c("firebrick4", "indianred3", "tomato", "sandybrown",
 #'  "khaki1", "palegreen1", "darkseagreen2", "mediumaquamarine", "deepskyblue4", "mediumpurple4"))
-#' bp |> moveplot(time.var = "Year", group.var = "Region", hulls = TRUE, move = FALSE)
+#' bp |> movefixed(time.var = "Year", group.var = "Region", hulls = TRUE, move = FALSE)}}
 #'
 #' # Extracting measures of fit of PCA
 #' bp <- biplot(Africa_climate, scaled = TRUE) |> PCA() |> fit.measures()
-#' bp <- bp |> moveplot(time.var = "Year", group.var = "Region", hulls = TRUE, move = FALSE)
+#' bp <- bp |> movefixed(time.var = "Year", group.var = "Region", hulls = TRUE, move = FALSE)
 #' bp$quality
 #' bp$axis.predictivity
 #'
 #' # Convex hulls move plot
 #' \donttest{
 #' if(interactive()) {
-#' bp |> moveplot(time.var = "Year", group.var = "Region", hulls = TRUE, move = TRUE)}}
+#' bp |> movefixed(time.var = "Year", group.var = "Region", hulls = TRUE, move = TRUE)}}
 #'
 #' # Samples move plot with shadows
 #' \donttest{
 #' if(interactive()) {
-#' bp |> moveplot(time.var = "Year", group.var = "Region", hulls = FALSE, move = TRUE, shadow = TRUE)}}
+#' bp |> movefixed(time.var = "Year", group.var = "Region", hulls = FALSE, move = TRUE, shadow = TRUE)}}
 #'
 #' # CVA biplot
 #' bp <- biplot(Africa_climate, scaled = TRUE) |> CVA(class = Africa_climate$Region)
-#' bp <- bp |> moveplot2(group.var = "Region", time.var = "Year", move = FALSE)
+#' bp <- bp |> movedynamic(group.var = "Region", time.var = "Year", move = FALSE)
 #'
 #' # Extracting measures of fit of CVA
 #' bp <- biplot(Africa_climate, scaled = TRUE) |>
@@ -101,9 +126,11 @@ biplotEZ::CVA
 #' bp$axis.predictivity
 #' bp$within.class.axis.predictivity
 #' bp$within.class.sample.predictivity
-moveplot <- function(bp, time.var, group.var, move = TRUE, hulls = TRUE,
+movefixed <- function(bp, time.var, group.var, move = TRUE, hulls = TRUE,
                     scale.var = 5, shadow = FALSE, which = NULL, label.vars = NULL)
 {
+
+  bp <- check_vars_moveEZ(bp, time.var, group.var)
 
   if(!is.null(group.var)) bp$group.aes <- bp$raw.X[,base::which(colnames(bp$raw.X) == group.var)] else
     bp$group.aes = NULL
@@ -188,21 +215,14 @@ moveplot <- function(bp, time.var, group.var, move = TRUE, hulls = TRUE,
 
   # C Hulls for points
   chull_reg <- vector("list", iterations)
+  no_hulls <- vector("list", iterations)
   for(i in 1:iterations)
   {
     idx <- base::which(bp$raw.X[[tvi]] == iter_levels[i])
     Y <- Z[idx,]
-    chull_reg_iter <- vector("list", length(group_levels))
-    for(j in 1:length(group_levels))
-    {
-      temp <- base::which(Y[[group.var]] == group_levels[j]) # index of the group var
-      if(length(temp) >= 1)
-        chull_reg_iter[[j]] <- Y[temp,][grDevices::chull(Y[temp,]),]
-      else
-        chull_reg_iter[[j]] <- Y[temp,]
-      chull_reg[[i]][[j]] <- chull_reg_iter[[j]]
-    }
-    chull_reg[[i]] <- do.call(rbind,chull_reg[[i]])
+    chull_iter <- chull_moveEZ(Y, group.var, group_levels)
+    chull_reg[[i]] <- chull_iter$hull
+    no_hulls[[i]] <- chull_iter$points
   }
 
   chull_reg <- do.call(rbind,chull_reg)
@@ -210,9 +230,7 @@ moveplot <- function(bp, time.var, group.var, move = TRUE, hulls = TRUE,
   chull_reg[[group.var]] <- factor(chull_reg[[group.var]], levels = group_levels)
 
   # Subset of samples for which hulls cannot be constructed
-  tvi_chull <- base::which(colnames(chull_reg) == time.var)
-  no_hulls <- as.numeric(names(base::which(table(chull_reg[[tvi_chull]])<4)))
-  Z_tbl_sub <- Z_tbl |>  dplyr::filter(Z_tbl[[tvi_chull]] %in% no_hulls)
+  Z_tbl_sub <- do.call(rbind,no_hulls)
 
   # Plotting
   # move – TRUE --- Animated sliced Z
@@ -264,7 +282,7 @@ moveplot <- function(bp, time.var, group.var, move = TRUE, hulls = TRUE,
                                                facet_wrap(~.data[[time.var]]) }} +
     {if(move) { ggplot2::labs(title = '{time.var}: {closest_state}',x="",y="")}} +
     # Sample points for hulls that cannot be constructed
-    {if(hulls & (length(no_hulls) > 0)) {
+    {if(hulls & (nrow(Z_tbl_sub) > 0)) {
       list(
         geom_point(data = Z_tbl_sub,
                    aes(x=V1, y=V2,
@@ -288,26 +306,67 @@ moveplot <- function(bp, time.var, group.var, move = TRUE, hulls = TRUE,
           plot.title = ggplot2::element_text(size=30, face ="bold"),
           legend.position = if (length(group_levels) == 1) "none" else "right")
 
+  # time.var and group.var are kept for evaluation()
+  bp$time.var <- time.var
+  bp$group.var <- group.var
+  if(!inherits(bp, "movefixed")) class(bp) <- append(class(bp), "movefixed")
+
   if(move==TRUE)
     print(gganimate::animate(bp$plot, duration = 15, fps = 10, end_pause = 20)) else
       print(bp$plot)
   bp
 }
 
+#' @rdname movefixed
+#' @export
+moveplot <- movefixed
 
-
-#' Move plot 2
+#' movedynamic
 #'
-#' @description Create animated biplot on samples and variables in a biplot
+#' @description The samples are animated as in \code{movefixed} with the addition of a dynamic frame to animate the variables.
 #'
 #' @param bp biplot object from biplotEZ
-#' @param time.var time variable
-#' @param group.var group variable
+#' @param time.var name of the time variable, given as a character string. Must be a factor column of the data
+#'   supplied to \code{biplot()}; the order of its levels gives the order of the time slices and levels
+#'   without observations are dropped. A numeric (e.g. integer year) or character column stops with an
+#'   error, see Details.
+#' @param group.var name of the group variable, given as a character string. Must be a factor column of the
+#'   data supplied to \code{biplot()}.
 #' @param move whether to animate (TRUE) or facet (FALSE) samples and variables, according to time.var
-#' @param hulls whether to display sample points or convex hulls
+#' @param hulls whether to display sample points or convex hulls. A hull requires at least three
+#'   non-collinear observations per group per level of \code{time.var}; groups with fewer are
+#'   displayed as points instead.
 #' @param scale.var scaling the vectors representing the variables
-#' @param align.time a vector specifying the levels of time.var for which the biplots should be aligned. Only biplots corresponding to these time points will be used to compute the alignment transformation.
-#' @param reflect a character vector specifying the axis of reflection to apply at each corresponding time point in align.time. One of FALSE (default), "x" for reflection about the x-axis, "y" for reflection about the y-axis and "xy" for reflection about both axes.
+#' @param auto.align whether to align the sign of the biplot vectors of every time slice to the biplot of all the data
+#'   (\code{bp}) automatically. Default (TRUE). See Details.
+#' @param align.time a vector specifying the levels of time.var for which the biplots should be reflected, to override
+#'   \code{auto.align} where it does not give the desired orientation. The reflections are applied after \code{auto.align};
+#'   set \code{auto.align = FALSE} to reflect the unaligned biplots instead. Default (NA) reflects none.
+#' @param reflect a character vector, of the same length as align.time, specifying the reflection to apply at each corresponding
+#'   time point in align.time. One of "x" to reverse the direction of the x-axis (horizontal flip), "y" to reverse the direction
+#'   of the y-axis (vertical flip) and "xy" for both. This follows \code{reflect.axis} of \code{biplotEZ::reflect()}. Default (NA)
+#'   applies no reflection.
+#'
+#' @details
+#' \code{time.var} and \code{group.var} must both be factors. \code{biplot()} treats every numeric
+#' column as a variable of the biplot, so a time variable stored as a number (e.g. an integer year)
+#' has to be converted with \code{factor()} before \code{biplot()} is called, not afterwards.
+#'
+#' The eigenvectors (PCA) or canonical vectors (CVA) of each time slice are only determined up to sign, so
+#' the biplot of one time slice can be a reflection of that of the next, which makes comparisons over time
+#' meaningless. With \code{auto.align = TRUE} each of the two dimensions of a time slice is reflected
+#' whenever its inner product with the corresponding dimension of the biplot of all the data in \code{bp}
+#' is negative. Reflections do not change the fit measures.
+#'
+#' The sign of a dimension is decided by a small inner product when that dimension is nearly orthogonal to
+#' the corresponding dimension of \code{bp}, and the automatic alignment may then not give the desired
+#' orientation. \code{align.time} and \code{reflect} override it for the given levels of \code{time.var}.
+#' Time slices whose dimensions swap order or rotate cannot be aligned by reflections, see
+#' \code{\link{movegpa}()} instead.
+#'
+#' Missing values are handled by \code{biplot()}, which removes every row containing an \code{NA}
+#' in any column (including \code{time.var} and \code{group.var}) with a warning. The plot is
+#' constructed from the remaining rows.
 #'
 #' @returns
 #' \item{bp}{Returns the elements of the biplot object \code{bp} from \code{biplotEZ}.}
@@ -320,23 +379,31 @@ moveplot <- function(bp, time.var, group.var, move = TRUE, hulls = TRUE,
 #' bp <- biplot(Africa_climate, scaled = TRUE) |> PCA()
 #' \donttest{
 #' if(interactive()) {
-#' bp <- bp |> moveplot2(time.var = "Year", group.var = "Region", hulls = TRUE, move = TRUE)}}
+#' bp <- bp |> movedynamic(time.var = "Year", group.var = "Region", hulls = TRUE, move = TRUE)}}
 #'
 #' # Extracting measures of fit for PCA
-#' bp <- bp |> moveplot2(time.var = "Year", group.var = "Region", hulls = TRUE, move = FALSE)
+#' bp <- bp |> movedynamic(time.var = "Year", group.var = "Region", hulls = TRUE, move = FALSE)
+#'
+#' # Manual alignment instead of auto.align, reflect the x-axis at 1950
+#' \donttest{
+#' bp2 <- biplot(Africa_climate, scaled = TRUE) |> PCA() |>
+#'   movedynamic(time.var = "Year", group.var = "Region", hulls = TRUE, move = FALSE,
+#'             auto.align = FALSE, align.time = "1950", reflect = "x")}
 #' bp$quality
 #' bp$axis.predictivity
 #'
 #' # Extracting measures of fit for CVA
 #' bp <- biplot(Africa_climate) |> CVA(classes = Africa_climate$Region)
-#' bp <- bp |> moveplot2(time.var = "Year", group.var = "Region", hulls = TRUE, move = FALSE)
+#' bp <- bp |> movedynamic(time.var = "Year", group.var = "Region", hulls = TRUE, move = FALSE)
 #' bp$quality
 #' bp$axis.predictivity
 #' bp$within.class.axis.predictivity
 #' bp$within.class.sample.predictivity
-moveplot2 <- function(bp, time.var, group.var, move = TRUE,hulls = TRUE,
-                      scale.var = 5, align.time = NA, reflect = NA)
+movedynamic <- function(bp, time.var, group.var, move = TRUE,hulls = TRUE,
+                      scale.var = 5, auto.align = TRUE, align.time = NA, reflect = NA)
 {
+
+  bp <- check_vars_moveEZ(bp, time.var, group.var)
 
   if(!is.null(group.var)) bp$group.aes <- bp$raw.X[,which(colnames(bp$raw.X) == group.var)] else
     bp$group.aes = NULL
@@ -372,7 +439,18 @@ moveplot2 <- function(bp, time.var, group.var, move = TRUE,hulls = TRUE,
       group_palette <- bp$samples$col}
   }
 
-  align_levels <- which(iter_levels==align.time)
+  # position of each align.time among the time levels, kept in the order supplied to line up with reflect
+  if(!all(is.na(align.time)))
+  {
+    if(!all(align.time %in% iter_levels))
+      stop("align.time must contain levels of time.var: ", paste(iter_levels, collapse = ", "), ".")
+    if(length(reflect) != length(align.time) || !all(reflect %in% c("x", "y", "xy", "FALSE")))
+      stop("reflect must be one of \"x\", \"y\" or \"xy\" for each level in align.time.")
+  }
+  align_levels <- match(align.time, iter_levels)
+
+  # Reference for auto.align: the biplot of all the data
+  V_ref <- if(inherits(bp, "CVA")) bp$Mr else bp$Vr
 
   # Samples
 
@@ -387,6 +465,7 @@ moveplot2 <- function(bp, time.var, group.var, move = TRUE,hulls = TRUE,
   Z_list <- vector("list", iterations)
   Vr_list <- vector("list", iterations)
   chull_reg <- vector("list", iterations)
+  no_hulls <- vector("list", iterations)
   temp_qual <- vector("list", iterations)
   temp_predix <- vector("list", iterations)
 
@@ -425,16 +504,19 @@ moveplot2 <- function(bp, time.var, group.var, move = TRUE,hulls = TRUE,
       temp_Zpredix[[i]] <- bp_list[[i]]$within.class.sample.predictivity
     }
 
-    if (i %in% align_levels) {
-      reflect.mat <- diag(2)
-      if (reflect[which(align_levels == i)] == "x") reflect.mat[1, 1] <- -1
-      if (reflect[which(align_levels == i)] == "y") reflect.mat[2, 2] <- -1
-      if (reflect[which(align_levels == i)] == "xy") reflect.mat[1:2, 1:2] <- diag(-1, 2)
+    # Sign indeterminacy: reflect the dimensions pointing away from the reference
+    reflect.mat <- diag(2)
+    if (auto.align) diag(reflect.mat) <- ifelse(colSums(bp_list[[i]]$Vr * V_ref[, 1:2]) < 0, -1, 1)
 
-      bp_list[[i]]$Z <- bp_list[[i]]$Z %*% reflect.mat
-      bp_list[[i]]$Vr <- bp_list[[i]]$Vr %*% reflect.mat
-      if(class(bp)[2] == "CVA") bp_list[[i]]$Zmeans <- bp_list[[i]]$Zmeans %*% reflect.mat
+    if (i %in% align_levels) {
+      if (reflect[which(align_levels == i)] %in% c("x", "xy")) reflect.mat[1, 1] <- -reflect.mat[1, 1]
+      if (reflect[which(align_levels == i)] %in% c("y", "xy")) reflect.mat[2, 2] <- -reflect.mat[2, 2]
     }
+
+    bp_list[[i]]$Z <- bp_list[[i]]$Z %*% reflect.mat
+    bp_list[[i]]$Vr <- bp_list[[i]]$Vr %*% reflect.mat
+    bp_list[[i]]$ax.one.unit <- bp_list[[i]]$ax.one.unit %*% reflect.mat
+    if(class(bp)[2] == "CVA") bp_list[[i]]$Zmeans <- bp_list[[i]]$Zmeans %*% reflect.mat
 
     # Fit measures
     names(temp_qual) <- levels(bp$raw.X[[tvi]])
@@ -493,14 +575,9 @@ moveplot2 <- function(bp, time.var, group.var, move = TRUE,hulls = TRUE,
 
     #idx <- which(temp[[tvi]] == iter_levels[i])
     Y <- Z_list[[i]] #[idx,]
-    chull_reg_iter <- vector("list", length(group_levels))
-    for(j in 1:length(group_levels))
-    {
-      temp2 <- which(Y[[group.var]] == group_levels[j]) # index of the group var
-      chull_reg_iter[[j]] <- Y[temp2,][grDevices::chull(Y[temp2,]),]
-      #chull_reg[[i]][[j]] <- chull_reg_iter[[j]]
-    }
-    chull_reg[[i]] <- do.call(rbind,chull_reg_iter)
+    chull_iter <- chull_moveEZ(Y, group.var, group_levels)
+    chull_reg[[i]] <- chull_iter$hull
+    no_hulls[[i]] <- chull_iter$points
 
   }
 
@@ -514,6 +591,9 @@ moveplot2 <- function(bp, time.var, group.var, move = TRUE,hulls = TRUE,
 
   chull_reg <- do.call(rbind,chull_reg)
   chull_reg <- dplyr::as_tibble(chull_reg)
+
+  # Subset of samples for which hulls cannot be constructed
+  Z_tbl_sub <- do.call(rbind,no_hulls)
 
   # Plotting
 
@@ -554,6 +634,16 @@ moveplot2 <- function(bp, time.var, group.var, move = TRUE,hulls = TRUE,
                    aes(x = V1, y = V2, group = .data[[group.var]],
                        colour = .data[[group.var]],fill = .data[[group.var]]),
                    size = 3,shape = 15,alpha = 1,show.legend = FALSE)
+      }} +
+      # Sample points for hulls that cannot be constructed
+      {if(hulls & (nrow(Z_tbl_sub) > 0)) {
+        list(
+          geom_point(data = Z_tbl_sub,
+                     aes(x=V1, y=V2, group = .data[[group.var]],
+                         fill = .data[[group.var]], colour = .data[[group.var]], shape = .data[[group.var]]),
+                     size = 2, alpha = 0.8, show.legend = FALSE),
+          ggplot2::scale_colour_manual(values = group_palette, drop = FALSE),
+          ggplot2::scale_shape_manual(values = samp_pch, drop = FALSE))
       }} +
       gganimate::transition_states(.data[[time.var]],
                                    transition_length = 2,
@@ -605,6 +695,16 @@ moveplot2 <- function(bp, time.var, group.var, move = TRUE,hulls = TRUE,
                        colour = .data[[group.var]],fill = .data[[group.var]]),
                    size = 3,shape = 15,alpha = 1,show.legend = FALSE)
       }} +
+      # Sample points for hulls that cannot be constructed
+      {if(hulls & (nrow(Z_tbl_sub) > 0)) {
+        list(
+          geom_point(data = Z_tbl_sub,
+                     aes(x=V1, y=V2, group = .data[[group.var]],
+                         fill = .data[[group.var]], colour = .data[[group.var]], shape = .data[[group.var]]),
+                     size = 2, alpha = 0.8, show.legend = FALSE),
+          ggplot2::scale_colour_manual(values = group_palette, drop = FALSE),
+          ggplot2::scale_shape_manual(values = samp_pch, drop = FALSE))
+      }} +
       facet_wrap(~.data[[time.var]]) +
       ggplot2::scale_x_continuous(expand = ggplot2::expansion(mult = 0.2)) +
       ggplot2::scale_y_continuous(expand = ggplot2::expansion(mult = 0.2)) +
@@ -624,25 +724,57 @@ moveplot2 <- function(bp, time.var, group.var, move = TRUE,hulls = TRUE,
   bp
 }
 
+#' @rdname movedynamic
+#' @export
+moveplot2 <- movedynamic
 
-#' Move plot 3
+#' movegpa
 #'
 #' @description Create animated biplot on samples and variables in a biplot with a given target
 #'
 #' @param bp biplot object from biplotEZ
-#' @param time.var time variable
-#' @param group.var group variable
+#' @param time.var name of the time variable, given as a character string. Must be a factor column of the data
+#'   supplied to \code{biplot()}; the order of its levels gives the order of the time slices and levels
+#'   without observations are dropped. A numeric (e.g. integer year) or character column stops with an
+#'   error, see Details.
+#' @param group.var name of the group variable, given as a character string. Must be a factor column of the
+#'   data supplied to \code{biplot()}.
 #' @param move whether to animate (TRUE) or facet (FALSE) samples and variables, according to time.var
-#' @param hulls whether to display sample points or convex hulls
+#' @param hulls whether to display sample points or convex hulls. A hull requires at least three
+#'   non-collinear observations per group per level of \code{time.var}; groups with fewer are
+#'   displayed as points instead.
 #' @param scale.var scaling the vectors representing the variables
 #' @param target Target data set to which all biplots should be matched consisting of the the same dimensions. If not specified, the centroid of all available biplot sample coordinates from \code{time.var} will be used. Default `NULL`.
+#'
+#' @details
+#' \code{time.var} and \code{group.var} must both be factors. \code{biplot()} treats every numeric
+#' column as a variable of the biplot, so a time variable stored as a number (e.g. an integer year)
+#' has to be converted with \code{factor()} before \code{biplot()} is called, not afterwards.
+#'
+#' Missing values are handled by \code{biplot()}, which removes every row containing an \code{NA}
+#' in any column (including \code{time.var} and \code{group.var}) with a warning. The plot is
+#' constructed from the remaining rows. Since \code{movegpa()} requires the same number of
+#' observations at every level of \code{time.var}, removed rows will usually cause it to stop;
+#' impute the missing values, or remove the affected samples at every time level, beforehand.
+#' The same applies to \code{target}, which may not contain missing values.
+#'
+#' A biplot of the same type as \code{bp} is fitted to every level of \code{time.var} (and to
+#' \code{target}): a PCA biplot for a PCA \code{bp} and a CVA biplot, with \code{group.var} as the
+#' classes, for a CVA \code{bp}.
+#'
+#' The sign of a principal component or canonical variate is arbitrary. When \code{target = NULL}, the dimensions of
+#' every time slice are therefore sign-aligned to the biplot of all the data before GPA, as
+#' \code{auto.align} does in \code{\link{movedynamic}()}; samples and variables are reflected together.
+#' A supplied \code{target} fixes the orientation itself and the time slices are left as they are.
 #'
 #' @returns
 #' \item{bp}{Returns the elements of the biplot object \code{bp} from \code{biplotEZ}.}
 #' \item{iter_levels}{The levels of the time variable.}
-#' \item{coord_set}{The coordinates of the configurations before applying Generalised Orthogonal Procrustes Analysis.}
+#' \item{coord_set}{The coordinates of the configurations before applying Generalised Orthogonal Procrustes Analysis
+#'   (after the sign alignment when \code{target = NULL}).}
 #' \item{GPA_list}{The coordinates of the configurations after applying Generalised Orthogonal Procrustes Analysis.}
 #' \item{plot}{An animated or a facet of biplots based on the dynamic frame.}
+#' \item{target.plot}{PCA or CVA biplot of the target data set plotted in a separate figure.}
 #'
 #' @export
 #'
@@ -650,22 +782,29 @@ moveplot2 <- function(bp, time.var, group.var, move = TRUE,hulls = TRUE,
 #' data(Africa_climate)
 #' data(Africa_climate_target)
 #' bp <- biplot(Africa_climate, scaled = TRUE) |> PCA()
-#' bp |> moveplot3(time.var = "Year", group.var = "Region", hulls = TRUE,
+#' bp |> movegpa(time.var = "Year", group.var = "Region", hulls = TRUE,
 #' move = FALSE, target = NULL)
 #' \donttest{
 #' if(interactive()) {
-#' bp |> moveplot3(time.var = "Year", group.var = "Region", hulls = TRUE,
+#' bp |> movegpa(time.var = "Year", group.var = "Region", hulls = TRUE,
 #' move = TRUE, target = NULL)}}
-#' bp |> moveplot3(time.var = "Year", group.var = "Region", hulls = TRUE,
+#' bp |> movegpa(time.var = "Year", group.var = "Region", hulls = TRUE,
 #' move = FALSE, target = Africa_climate_target)
-moveplot3 <- function(bp, time.var, group.var, move = TRUE, hulls = TRUE,
+#' # CVA biplot
+#' bp <- biplot(Africa_climate, scaled = TRUE) |> CVA(classes = Africa_climate$Region)
+#' bp |> movegpa(time.var = "Year", group.var = "Region", hulls = TRUE,
+#' move = FALSE, target = NULL)
+movegpa <- function(bp, time.var, group.var, move = TRUE, hulls = TRUE,
                       scale.var = 5, target = NULL)
 {
+  bp <- check_vars_moveEZ(bp, time.var, group.var)
+
   if(!is.null(group.var)) bp$group.aes <- bp$raw.X[,which(colnames(bp$raw.X) == group.var)] else
     bp$group.aes = NULL
 
   tvi <- which(colnames(bp$raw.X) == time.var)
   gvi <- which(colnames(bp$raw.X) == group.var)
+  tviT <- which(colnames(target) == time.var)
   gviT <- which(colnames(target) == group.var)
 
   iterations <- nlevels(bp$raw.X[[tvi]])
@@ -687,7 +826,10 @@ moveplot3 <- function(bp, time.var, group.var, move = TRUE, hulls = TRUE,
   else group_palette <- bp$samples$col
 
   # Stop if levels of time.var are unequal, GPA cannot be performed
-  if(dplyr::n_distinct(table(bp$raw.X[[tvi]])) != 1) stop("To apply GPA, the number of observations per time.var level should be equal.")
+  if(dplyr::n_distinct(table(bp$raw.X[[tvi]])) != 1)
+    stop("To apply GPA, the number of observations per time.var level should be equal.",
+         if(length(bp$na.action) > 0) paste0("\n biplot() removed ", length(bp$na.action), " row(s) with missing values, see Details in ?movegpa."))
+  if(!is.null(target) && anyNA(target)) stop("Target contains missing values. Remove or impute these first.")
 
   # Samples
   if(is.null(bp$samples$pch)) samp_pch = c(rep(19,bp$n)) else {
@@ -712,7 +854,12 @@ moveplot3 <- function(bp, time.var, group.var, move = TRUE, hulls = TRUE,
     # Filter data by custom years
 
     temp <- bp$raw.X |> dplyr::filter(bp$raw.X[[tvi]] == iter_levels[i])
-    bp_list[[i]] <- biplotEZ::biplot(temp,scaled=bp$scaled) |> biplotEZ::PCA(group.aes = temp[[gvi]])
+    # the same type of biplot as bp; for CVA the canonical vectors (Mr) take the place of Vr
+    if(inherits(bp, "CVA")) {
+      bp_list[[i]] <- biplotEZ::biplot(temp,scaled=bp$scaled) |> biplotEZ::CVA(classes = temp[[gvi]])
+      bp_list[[i]]$Vr <- bp_list[[i]]$Mr
+    } else
+      bp_list[[i]] <- biplotEZ::biplot(temp,scaled=bp$scaled) |> biplotEZ::PCA(group.aes = temp[[gvi]])
     colnames(bp_list[[i]]$Z) <- c("V1","V2")
     Z_list[[i]] <- dplyr::as_tibble(bp_list[[i]]$Z)
     Z_list[[i]] <- suppressMessages(dplyr::bind_cols(Z_list[[i]], bp_list[[i]]$Xcat))
@@ -728,6 +875,7 @@ moveplot3 <- function(bp, time.var, group.var, move = TRUE, hulls = TRUE,
 
   # GPA preparation
 
+  bp$target <- target #appending original target
   tviGZ <- which(colnames(Z_tbl) == time.var)
   tviGVr <- which(colnames(Vr_tbl) == time.var)
 
@@ -740,6 +888,21 @@ moveplot3 <- function(bp, time.var, group.var, move = TRUE, hulls = TRUE,
     coord_set[[i]] <- dplyr::bind_rows(Z_temp[c("V1","V2")], Vr_temp[c("V1","V2")])
   }
 
+  # Sign indeterminacy: with the group average as target, reflect the dimensions of every time
+  # slice pointing away from the biplot of all the data (as auto.align in movedynamic()).
+  # Samples and vectors are reflected together. A supplied target fixes the orientation itself.
+  if(is.null(target))
+  {
+    V_ref <- if(inherits(bp, "CVA")) bp$Mr[, 1:2] else bp$Vr[, 1:2]
+    for (i in 1:iterations)
+    {
+      signs <- ifelse(colSums(as.matrix(bp_list[[i]]$Vr[, 1:2]) * V_ref) < 0, -1, 1)
+      aligned <- as.matrix(coord_set[[i]]) %*% diag(signs)
+      colnames(aligned) <- c("V1","V2")
+      coord_set[[i]] <- dplyr::as_tibble(aligned)
+    }
+  }
+
   # determine sizes after final coord_set
   Z_split <- nrow(Z_temp)
   Vr_split <- nrow(Vr_temp)
@@ -747,11 +910,29 @@ moveplot3 <- function(bp, time.var, group.var, move = TRUE, hulls = TRUE,
 
   if(!is.null(target))
   {
-    temp <- biplotEZ::biplot(target,scaled=bp$scaled) |> biplotEZ::PCA(group.aes = target[[gviT]])
+    temp <- biplotEZ::biplot(target,scaled=bp$scaled)
+    if(inherits(bp, "CVA")) {
+      temp <- temp |> biplotEZ::CVA(classes = target[[gviT]])
+      temp$Vr <- temp$Mr
+    } else temp <- temp |> biplotEZ::PCA(group.aes = target[[gviT]])
+
     G.target <- rbind(temp$Z, temp$Vr)
-    GPA.out <- GPAbin::GPA(coord_set,G.target=G.target)
+
+    # check that target is the same length as single time slice,
+    # since rbind(Z,Vr), both dimensions included
+    if(!all(vapply(coord_set, nrow, integer(1))==nrow(G.target)))
+      stop("movegpa() can only be performed when the dimensions (rows and columns) of the target matches the dimensions per time slice.")
+
+    GPA.out <- GPAbin::GPA(coord_set, G.target=G.target)
+
+    #printing biplot of target
+    bp$target.plot <- biplotEZ::biplot(target,scaled=bp$scaled)
+    bp$target.plot <- if(inherits(bp, "CVA")) bp$target.plot |> biplotEZ::CVA(classes = target[[gviT]]) else
+      bp$target.plot |> biplotEZ::PCA()
+    bp$target.plot <- bp$target.plot |>
+      movefixed(time.var = colnames(target)[tviT], group.var = colnames(target)[gviT], move = FALSE, hulls = TRUE)
   } else {
-    GPA.out <- GPAbin::GPA(coord_set,G.target=NULL)
+    GPA.out <- GPAbin::GPA(coord_set, G.target=NULL)
   }
 
   G.target <- GPA.out[[4]] # centroid configuration
@@ -763,10 +944,14 @@ moveplot3 <- function(bp, time.var, group.var, move = TRUE, hulls = TRUE,
   bp$G.target <- G.target
   bp$coord_set <- coord_set
   bp$GPA_list <- GPA_list
+  #added to test JNS
+  bp$GPA_scal <- s.list
+  bp$GPA_rot <- Q.list
 
   Z_GPA_list <- vector("list", iterations)
   Vr_GPA_list <- vector("list", iterations)
   chull_reg <- vector("list", iterations)
+  no_hulls <- vector("list", iterations)
 
   # now bind_rows() of Z_GPA_list and Vr_GPA_list and adding columns of Z_tbl and Vr_tbl
   for (i in 1:iterations)
@@ -781,19 +966,18 @@ moveplot3 <- function(bp, time.var, group.var, move = TRUE, hulls = TRUE,
 
     Y <- Z_GPA_list[[i]]
 
-    chull_reg_iter <- vector("list", length(group_levels))
-    for(j in 1:length(group_levels))
-    {
-      temp2 <- which(Y[[group.var]] == group_levels[j]) # index of the group var
-      chull_reg_iter[[j]] <- Y[temp2,][grDevices::chull(Y[temp2,]),]
-    }
-    chull_reg[[i]] <- do.call(rbind, chull_reg_iter)
+    chull_iter <- chull_moveEZ(Y, group.var, group_levels)
+    chull_reg[[i]] <- chull_iter$hull
+    no_hulls[[i]] <- chull_iter$points
 
   }
 
   Z_GPA_tbl <- do.call(rbind,Z_GPA_list)
   Vr_GPA_tbl <- do.call(rbind,Vr_GPA_list)
   chull_reg_GPA <- do.call(rbind,chull_reg)
+
+  # Subset of samples for which hulls cannot be constructed
+  Z_GPA_tbl_sub <- do.call(rbind,no_hulls)
 
   if(is.null(bp$axes$label.cex) || bp$axes$label.cex[1] == formals(biplotEZ::axes)$label.cex[1]) {
     text_size = 4
@@ -832,6 +1016,16 @@ moveplot3 <- function(bp, time.var, group.var, move = TRUE, hulls = TRUE,
                        fill =.data[[group.var]],
                        colour = .data[[group.var]]),size=2, alpha=samp_opac),
         ggplot2::scale_colour_manual(values = group_palette))
+      }} +
+      # Sample points for hulls that cannot be constructed
+      {if(hulls & (nrow(Z_GPA_tbl_sub) > 0)) {
+        list(
+        geom_point(data = Z_GPA_tbl_sub,
+                   aes(x=V1, y=V2,
+                       group = .data[[group.var]],
+                       fill =.data[[group.var]],
+                       colour = .data[[group.var]]),size=2, alpha=0.8, show.legend = FALSE),
+        ggplot2::scale_colour_manual(values = group_palette, drop = FALSE))
       }} +
       gganimate::transition_states(.data[[time.var]],
                                    transition_length = 2,
@@ -872,7 +1066,18 @@ moveplot3 <- function(bp, time.var, group.var, move = TRUE, hulls = TRUE,
                        fill =.data[[group.var]],
                        colour = .data[[group.var]]),size=2, alpha=samp_opac),
         ggplot2::scale_colour_manual(values = group_palette))
-      }} + facet_wrap(~.data[[time.var]]) +
+      }} +
+      # Sample points for hulls that cannot be constructed
+      {if(hulls & (nrow(Z_GPA_tbl_sub) > 0)) {
+        list(
+        geom_point(data = Z_GPA_tbl_sub,
+                   aes(x=V1, y=V2,
+                       group = .data[[group.var]],
+                       fill =.data[[group.var]],
+                       colour = .data[[group.var]]),size=2, alpha=0.8, show.legend = FALSE),
+        ggplot2::scale_colour_manual(values = group_palette, drop = FALSE))
+      }} +
+      facet_wrap(~.data[[time.var]]) +
       #xlim(xlim) +
       #ylim(ylim) +
       ggplot2::scale_x_continuous(expand = ggplot2::expansion(mult = 0.2)) +
@@ -885,9 +1090,19 @@ moveplot3 <- function(bp, time.var, group.var, move = TRUE, hulls = TRUE,
             axis.title.y = element_blank(),
             legend.position = if (length(group_levels) == 1) "none" else "right")
   }
-  class(bp) <- append(class(bp), "moveplot3")
+
+  # time.var and group.var are kept for evaluation()
+  bp$time.var <- time.var
+  bp$group.var <- group.var
+
+  class(bp) <- append(class(bp), "movegpa")
+
   if(move==TRUE)
     print(gganimate::animate(bp$plot,duration = 15,fps=10)) else
       print(bp$plot)
   bp
 }
+
+#' @rdname movegpa
+#' @export
+moveplot3 <- movegpa
